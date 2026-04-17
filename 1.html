@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Networks, Backpropagation & Beyond | Technical Blog</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --bg2: #0f1420;
+    --bg3: #141a28;
+    --surface: #1a2235;
+    --surface2: #1f2840;
+    --accent: #4f9eff;
+    --accent2: #7c5cfc;
+    --accent3: #00e5b0;
+    --accent4: #ff6b6b;
+    --gold: #f0c040;
+    --text: #e8edf5;
+    --text2: #9aa5bb;
+    --text3: #c5cdd8;
+    --border: rgba(79,158,255,0.15);
+    --glow: rgba(79,158,255,0.08);
+    --glow2: rgba(124,92,252,0.08);
+  }
+ 
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    font-size: 17px;
+    overflow-x: hidden;
+  }
+ 
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+ 
+  header {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4rem 2rem;
+    overflow: hidden;
+  }
+ 
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,158,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,158,255,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridFloat 20s linear infinite;
+  }
+ 
+  @keyframes gridFloat {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(60px); }
+  }
+ 
+  .hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .orb1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(79,158,255,0.18) 0%, transparent 70%); top: -200px; left: -200px; animation: orbFloat 8s ease-in-out infinite; }
+  .orb2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(124,92,252,0.15) 0%, transparent 70%); bottom: -150px; right: -150px; animation: orbFloat 10s ease-in-out infinite reverse; }
+  .orb3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(0,229,176,0.1) 0%, transparent 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); animation: orbFloat 6s ease-in-out infinite; }
+ 
+  @keyframes orbFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-30px) scale(1.05); }
+  }
+ 
+  .hero-content { position: relative; z-index: 2; max-width: 900px; }
+ 
+  .hero-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    background: rgba(0,229,176,0.1);
+    border: 1px solid rgba(0,229,176,0.25);
+    padding: 0.4rem 1.2rem;
+    border-radius: 100px;
+    margin-bottom: 2rem;
+    animation: fadeSlide 0.8s ease both;
+  }
+ 
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  h1.hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    animation: fadeSlide 0.8s 0.1s ease both;
+  }
+ 
+  .hero-title .line-blue { color: var(--accent); }
+  .hero-title .line-purple { color: var(--accent2); }
+  .hero-title .line-green { color: var(--accent3); }
+ 
+  .hero-subtitle {
+    font-size: 1.15rem;
+    color: var(--text2);
+    max-width: 640px;
+    margin: 0 auto 2.5rem;
+    animation: fadeSlide 0.8s 0.2s ease both;
+  }
+ 
+  .hero-meta {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    color: var(--text2);
+    font-size: 0.9rem;
+    animation: fadeSlide 0.8s 0.3s ease both;
+  }
+ 
+  .hero-meta span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+ 
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    z-index: 1000;
+    transition: width 0.1s;
+    width: 0%;
+  }
+ 
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,13,20,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.8rem 2rem;
+  }
+ 
+  nav ul {
+    display: flex;
+    list-style: none;
+    gap: 0.3rem;
+    overflow-x: auto;
+    max-width: 1100px;
+    margin: 0 auto;
+    scrollbar-width: none;
+  }
+  nav ul::-webkit-scrollbar { display: none; }
+ 
+  nav a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+    text-decoration: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  nav a:hover { color: var(--accent); background: rgba(79,158,255,0.08); }
+ 
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 6rem;
+    position: relative;
+    z-index: 1;
+  }
+ 
+  section {
+    margin-bottom: 3rem;
+    animation: fadeSlide 0.6s ease both;
+  }
+ 
+  h2.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    position: relative;
+    padding-left: 1.2rem;
+  }
+ 
+  h2.section-title::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0.2em; bottom: 0.2em;
+    width: 4px;
+    border-radius: 4px;
+  }
+ 
+  .blue-title::before { background: linear-gradient(180deg, var(--accent), var(--accent2)); }
+  .green-title::before { background: linear-gradient(180deg, var(--accent3), var(--accent)); }
+  .purple-title::before { background: linear-gradient(180deg, var(--accent2), var(--accent4)); }
+  .gold-title::before { background: linear-gradient(180deg, var(--gold), #ff9f43); }
+  .red-title::before { background: linear-gradient(180deg, var(--accent4), var(--accent2)); }
+ 
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+    display: block;
+  }
+ 
+  h3.sub-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 2.5rem 0 1rem;
+  }
+ 
+  p { color: var(--text3); margin-bottom: 1.2rem; text-align: justify; }
+ 
+  strong { color: var(--text); font-weight: 600; }
+ 
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 2rem 0;
+  }
+ 
+  .callout {
+    border-radius: 12px;
+    padding: 1.5rem 1.8rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .callout::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(79,158,255,0.3), rgba(124,92,252,0.3));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+ 
+  .callout-blue { background: linear-gradient(135deg, rgba(79,158,255,0.06), rgba(124,92,252,0.06)); }
+  .callout-green { background: linear-gradient(135deg, rgba(0,229,176,0.06), rgba(79,158,255,0.06)); }
+  .callout-gold { background: linear-gradient(135deg, rgba(240,192,64,0.06), rgba(255,159,67,0.06)); }
+  .callout-red { background: linear-gradient(135deg, rgba(255,107,107,0.06), rgba(124,92,252,0.06)); }
+ 
+  .callout-icon {
+    font-size: 1.4rem;
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+  .callout-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+  .callout-blue .callout-title { color: var(--accent); }
+  .callout-green .callout-title { color: var(--accent3); }
+  .callout-gold .callout-title { color: var(--gold); }
+  .callout-red .callout-title { color: var(--accent4); }
+  .callout p { margin: 0; font-size: 0.97rem; color: var(--text3); text-align: left; }
+ 
+  .diagram-wrap {
+    margin: 2.5rem 0;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+  }
+ 
+  .diagram-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--text2);
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0.7rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+  }
+ 
+  svg text { font-family: 'DM Sans', sans-serif; }
+ 
+  .math-block {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.8rem;
+    margin: 1.5rem 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--accent3);
+    overflow-x: auto;
+    text-align: center;
+  }
+ 
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+ 
+  .step-card {
+    display: flex;
+    gap: 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.4rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .step-card:hover {
+    border-color: rgba(79,158,255,0.35);
+    box-shadow: 0 4px 24px rgba(79,158,255,0.08);
+  }
+ 
+  .step-num {
+    min-width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+ 
+  .step-body h4 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+  .step-body p { margin: 0; font-size: 0.94rem; text-align: left; }
+ 
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+ 
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .compare-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+ 
+  .compare-card h4 {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+ 
+  .compare-card .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 100px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+ 
+  .tag-blue { background: rgba(79,158,255,0.12); color: var(--accent); }
+  .tag-green { background: rgba(0,229,176,0.12); color: var(--accent3); }
+  .tag-purple { background: rgba(124,92,252,0.12); color: var(--accent2); }
+  .tag-gold { background: rgba(240,192,64,0.12); color: var(--gold); }
+ 
+  .compare-card p { font-size: 0.9rem; margin: 0; text-align: left; }
+ 
+  .app-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+ 
+  .app-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
+    text-align: center;
+    transition: all 0.25s;
+    cursor: default;
+  }
+  .app-card:hover {
+    background: var(--surface2);
+    border-color: rgba(79,158,255,0.3);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(79,158,255,0.1);
+  }
+ 
+  .app-icon {
+    font-size: 2.2rem;
+    margin-bottom: 0.7rem;
+    display: block;
+  }
+ 
+  .app-card h4 {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    font-size: 0.97rem;
+  }
+  .app-card p { font-size: 0.85rem; margin: 0; color: var(--text2); text-align: center; }
+ 
+  .takeaway-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+ 
+  .takeaway-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 1.3rem 1.5rem;
+    border-left: 3px solid;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .takeaway-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    filter: blur(30px);
+    opacity: 0.3;
+  }
+ 
+  .tk-blue { border-left-color: var(--accent); }
+  .tk-blue::after { background: var(--accent); }
+  .tk-green { border-left-color: var(--accent3); }
+  .tk-green::after { background: var(--accent3); }
+  .tk-purple { border-left-color: var(--accent2); }
+  .tk-purple::after { background: var(--accent2); }
+  .tk-gold { border-left-color: var(--gold); }
+  .tk-gold::after { background: var(--gold); }
+  .tk-red { border-left-color: var(--accent4); }
+  .tk-red::after { background: var(--accent4); }
+ 
+  .takeaway-card h4 {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    font-size: 0.97rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .takeaway-card p { font-size: 0.88rem; margin: 0; text-align: left; }
+ 
+  cite {
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    cursor: default;
+    border-bottom: 1px dashed rgba(79,158,255,0.4);
+    padding-bottom: 1px;
+  }
+ 
+  sup.ref {
+    color: #4f9eff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: default;
+  }
+ 
+  .quiz-wrap {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+ 
+  .quiz-q {
+    margin-bottom: 2rem;
+  }
+ 
+  .quiz-q-text {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.8rem;
+    display: flex;
+    gap: 0.7rem;
+  }
+ 
+  .quiz-num {
+    min-width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+ 
+  .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 2.2rem; }
+ 
+  .quiz-option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    font-size: 0.92rem;
+    color: var(--text3);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .quiz-option:hover { border-color: rgba(79,158,255,0.4); color: var(--text); background: var(--surface2); }
+  .quiz-option.correct { background: rgba(0,229,176,0.1); border-color: var(--accent3); color: var(--accent3); }
+  .quiz-option.wrong { background: rgba(255,107,107,0.1); border-color: var(--accent4); color: var(--accent4); }
+  .quiz-option.reveal { background: rgba(0,229,176,0.07); border-color: rgba(0,229,176,0.3); color: var(--accent3); }
+ 
+  .opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+ 
+  .quiz-conceptual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: 0.5rem;
+    margin-left: 2.2rem;
+  }
+ 
+  .quiz-conceptual textarea {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 90px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .quiz-conceptual textarea:focus { border-color: rgba(79,158,255,0.5); }
+ 
+  .quiz-answer {
+    display: none;
+    margin-top: 0.7rem;
+    padding: 0.8rem;
+    background: rgba(0,229,176,0.06);
+    border: 1px solid rgba(0,229,176,0.2);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    color: var(--accent3);
+  }
+  .quiz-answer.show { display: block; }
+ 
+  .btn {
+    display: inline-block;
+    padding: 0.55rem 1.2rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+  }
+  .btn:hover { background: rgba(79,158,255,0.1); border-color: rgba(79,158,255,0.4); }
+ 
+  .ref-list {
+    list-style: none;
+    counter-reset: ref;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+ 
+  .ref-item {
+    counter-increment: ref;
+    display: flex;
+    gap: 0.8rem;
+    font-size: 1rem;
+    color: var(--text2);
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+ 
+  .ref-item::before {
+    content: '[' counter(ref) ']';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--accent);
+    min-width: 32px;
+    padding-top: 1px;
+    flex-shrink: 0;
+  }
+ 
+  .ref-item a { color: var(--accent2); text-decoration: none; }
+  .ref-item a:hover { text-decoration: underline; }
+ 
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--text2);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+ 
+  footer .footer-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+ 
+  @media (max-width: 600px) {
+    nav ul { gap: 0; }
+    nav a { font-size: 0.65rem; padding: 0.35rem 0.6rem; }
+    .compare-grid, .app-grid, .takeaway-grid { grid-template-columns: 1fr; }
+    h2.section-title { font-size: 1.6rem; }
+  }
+ 
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+ 
+<div id="progress-bar"></div>
+ 
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="hero-grid"></div>
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="hero-orb orb3"></div>
+  <div class="hero-content">
+    <div class="hero-tag">⚡ Deep Learning Fundamentals</div>
+    <h1 class="hero-title">
+      <span class="line-blue">Neural Networks,</span><br>
+      <span class="line-purple">Backpropagation</span> &amp;<br>
+      <span class="line-green">Universal Approximation</span>
+    </h1>
+    <p class="hero-subtitle">
+      A clear, beginner-friendly guide to the ideas powering modern AI — from how neurons compute, to how networks learn, to why they can solve almost any problem.
+    </p>
+    <div class="hero-meta">
+      <span>📖 ~25 min read</span>
+      <span>🎓 Beginner → Advanced</span>
+      <span>📅 2026</span>
+      <span>🏷️ Machine Learning · Deep Learning</span>
+    </div>
+  </div>
+</header>
+ 
+<!-- ══════════════ NAV ══════════════ -->
+<nav>
+  <ul>
+    <li><a href="#intro">01 · Introduction</a></li>
+    <li><a href="#nn">02 · Neural Networks</a></li>
+    <li><a href="#backprop">03 · Backpropagation</a></li>
+    <li><a href="#gd">04 · Gradient Descent</a></li>
+    <li><a href="#uat">05 · UAT</a></li>
+    <li><a href="#apps">06 · Applications</a></li>
+    <li><a href="#takeaways">07 · Key Takeaways</a></li>
+    <li><a href="#quiz">08 · Quiz</a></li>
+    <li><a href="#refs">09 · References</a></li>
+  </ul>
+</nav>
+ 
+<!-- ══════════════ MAIN ══════════════ -->
+<main>
+ 
+  <!-- ── 1. INTRODUCTION ── -->
+  <section id="intro" class="reveal">
+    <span class="section-num">01 — Introduction</span>
+    <h2 class="section-title blue-title">Why Neural Networks Changed Everything</h2>
+ 
+    <p>Your phone recognizes your face. A model translates languages in real time. A program beats the world champion at chess. What do all of these have in common? They are all powered by <strong>artificial neural networks</strong> — a class of algorithm inspired by the human brain and trained to find patterns in data.</p>
+ 
+    <p>The exciting part is that none of this is magic. Neural networks are built from very simple math: multiplications, additions, and a bit of clever calculus. Once you understand the core ideas, the whole field opens up. That is exactly what this guide is designed to do.</p>
+ 
+    <div class="callout callout-blue">
+      <span class="callout-icon">🎯</span>
+      <div class="callout-title">What you'll learn</div>
+      <p>We will cover four building blocks of modern AI — what a neural network is and how it computes, how it <em>learns</em> from mistakes using backpropagation, how gradient descent finds the best possible settings, and the Universal Approximation Theorem, the mathematical result that explains why neural networks are so remarkably powerful.</p>
+    </div>
+ 
+    <p>Whether you are new to the topic or looking to solidify your intuition, this guide walks through every concept clearly — starting with the big picture, then drilling into the details, with diagrams and analogies at every step.</p>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 2. NEURAL NETWORKS ── -->
+  <section id="nn" class="reveal">
+    <span class="section-num">02 — Neural Networks</span>
+    <h2 class="section-title blue-title">Neural Networks: The Architecture of Learning</h2>
+ 
+    <h3 class="sub-title">🧠 Where the Idea Comes From</h3>
+ 
+    <p>The human brain is made of roughly 86 billion neurons. Each neuron receives signals from others, processes them, and decides whether to fire its own signal forward. This chain of signals — billions of them happening simultaneously — is how we think, remember, and act.</p>
+ 
+    <p>An artificial neural network borrows this idea. Instead of biological cells, it uses <strong>numbers and math</strong>. Each artificial neuron receives numerical inputs, combines them, and produces an output that feeds into the next layer. Stack enough of these neurons together, train them on data, and the network starts to recognize faces, understand speech, and make predictions.<sup class="ref" style="color:#4f9eff;">[15]</sup></p>
+ 
+    <div class="callout callout-green">
+      <span class="callout-icon">💡</span>
+      <div class="callout-title">Analogy: The Voting Committee</div>
+      <p>Imagine a panel of judges scoring a gymnastics routine. Each judge pays attention to different things — one watches footwork, another watches form, another checks timing. Each judge gives a weighted score based on their area of focus. The final verdict is a weighted combination of all their inputs. That is exactly how a single artificial neuron works: it weighs each input differently and produces one combined output.</p>
+    </div>
+ 
+    <h3 class="sub-title">🏗️ Layers: How the Network is Organized</h3>
+ 
+    <p>A neural network is organized into <strong>layers</strong>. Each layer is a group of neurons that process information and pass it to the next layer. There are three types of layers in a standard feedforward network:</p>
+ 
+    <p>The <strong>input layer</strong> simply receives your raw data — pixel values from an image, words in a sentence, or numbers from a spreadsheet. The <strong>hidden layers</strong> are where the real work happens: they transform the data through a series of learned operations, extracting patterns and features. The <strong>output layer</strong> produces the final answer — a classification, a prediction, or a score.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+ 
+    <!-- DIAGRAM 1: Neural Network Architecture -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 380" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;padding:20px 10px;">
+        <defs>
+          <radialGradient id="ng1" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4f9eff" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#1a2235" stop-opacity="0.9"/>
+          </radialGradient>
+          <radialGradient id="ng2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7c5cfc" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#1a2235" stop-opacity="0.9"/>
+          </radialGradient>
+          <radialGradient id="ng3" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#00e5b0" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#1a2235" stop-opacity="0.9"/>
+          </radialGradient>
+        </defs>
+        <rect width="820" height="380" fill="#0f1420" rx="12"/>
+ 
+        <!-- Connection lines -->
+        <g stroke="rgba(79,158,255,0.18)" stroke-width="1">
+          <line x1="110" y1="100" x2="290" y2="80"/><line x1="110" y1="100" x2="290" y2="150"/>
+          <line x1="110" y1="100" x2="290" y2="220"/><line x1="110" y1="100" x2="290" y2="290"/>
+          <line x1="110" y1="175" x2="290" y2="80"/><line x1="110" y1="175" x2="290" y2="150"/>
+          <line x1="110" y1="175" x2="290" y2="220"/><line x1="110" y1="175" x2="290" y2="290"/>
+          <line x1="110" y1="250" x2="290" y2="80"/><line x1="110" y1="250" x2="290" y2="150"/>
+          <line x1="110" y1="250" x2="290" y2="220"/><line x1="110" y1="250" x2="290" y2="290"/>
+          <line x1="330" y1="80" x2="490" y2="115"/><line x1="330" y1="80" x2="490" y2="200"/>
+          <line x1="330" y1="80" x2="490" y2="285"/><line x1="330" y1="150" x2="490" y2="115"/>
+          <line x1="330" y1="150" x2="490" y2="200"/><line x1="330" y1="150" x2="490" y2="285"/>
+          <line x1="330" y1="220" x2="490" y2="115"/><line x1="330" y1="220" x2="490" y2="200"/>
+          <line x1="330" y1="220" x2="490" y2="285"/><line x1="330" y1="290" x2="490" y2="115"/>
+          <line x1="330" y1="290" x2="490" y2="200"/><line x1="330" y1="290" x2="490" y2="285"/>
+          <line x1="530" y1="115" x2="700" y2="155"/><line x1="530" y1="115" x2="700" y2="240"/>
+          <line x1="530" y1="200" x2="700" y2="155"/><line x1="530" y1="200" x2="700" y2="240"/>
+          <line x1="530" y1="285" x2="700" y2="155"/><line x1="530" y1="285" x2="700" y2="240"/>
+        </g>
+ 
+        <!-- INPUT LAYER label -->
+        <text x="110" y="42" text-anchor="middle" fill="#4f9eff" font-size="14" font-weight="700" letter-spacing="1">INPUT</text>
+        <text x="110" y="59" text-anchor="middle" fill="#4f9eff" font-size="14" font-weight="700" letter-spacing="1">LAYER</text>
+        <circle cx="110" cy="100" r="24" fill="url(#ng1)" stroke="#4f9eff" stroke-width="2"/>
+        <text x="110" y="105" text-anchor="middle" fill="white" font-size="13" font-weight="600">x₁</text>
+        <circle cx="110" cy="175" r="24" fill="url(#ng1)" stroke="#4f9eff" stroke-width="2"/>
+        <text x="110" y="180" text-anchor="middle" fill="white" font-size="13" font-weight="600">x₂</text>
+        <circle cx="110" cy="250" r="24" fill="url(#ng1)" stroke="#4f9eff" stroke-width="2"/>
+        <text x="110" y="255" text-anchor="middle" fill="white" font-size="13" font-weight="600">x₃</text>
+ 
+        <!-- HIDDEN LAYER 1 -->
+        <text x="310" y="42" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700" letter-spacing="1">HIDDEN</text>
+        <text x="310" y="59" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700" letter-spacing="1">LAYER 1</text>
+        <circle cx="310" cy="80" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="310" y="85" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₁</text>
+        <circle cx="310" cy="150" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="310" y="155" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₂</text>
+        <circle cx="310" cy="220" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="310" y="225" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₃</text>
+        <circle cx="310" cy="290" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="310" y="295" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₄</text>
+ 
+        <!-- HIDDEN LAYER 2 -->
+        <text x="510" y="42" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700" letter-spacing="1">HIDDEN</text>
+        <text x="510" y="59" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700" letter-spacing="1">LAYER 2</text>
+        <circle cx="510" cy="115" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="510" y="120" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₅</text>
+        <circle cx="510" cy="200" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="510" y="205" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₆</text>
+        <circle cx="510" cy="285" r="24" fill="url(#ng2)" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="510" y="290" text-anchor="middle" fill="white" font-size="13" font-weight="600">h₇</text>
+ 
+        <!-- OUTPUT LAYER -->
+        <text x="700" y="42" text-anchor="middle" fill="#00e5b0" font-size="14" font-weight="700" letter-spacing="1">OUTPUT</text>
+        <text x="700" y="59" text-anchor="middle" fill="#00e5b0" font-size="14" font-weight="700" letter-spacing="1">LAYER</text>
+        <circle cx="700" cy="155" r="24" fill="url(#ng3)" stroke="#00e5b0" stroke-width="2"/>
+        <text x="700" y="160" text-anchor="middle" fill="white" font-size="13" font-weight="600">y₁</text>
+        <circle cx="700" cy="240" r="24" fill="url(#ng3)" stroke="#00e5b0" stroke-width="2"/>
+        <text x="700" y="245" text-anchor="middle" fill="white" font-size="13" font-weight="600">y₂</text>
+ 
+        <!-- Direction label -->
+        <text x="410" y="345" text-anchor="middle" fill="rgba(154,165,187,0.8)" font-size="13" font-weight="500">Data flows left → right through each layer</text>
+ 
+        <!-- Weight label -->
+        <text x="208" y="118" text-anchor="middle" fill="rgba(240,192,64,0.9)" font-size="11" font-weight="600" transform="rotate(-18,208,118)">weights</text>
+      </svg>
+      <div class="diagram-label">Fig. 1 — Multi-layer feedforward neural network (MLP)</div>
+    </div>
+ 
+    <h3 class="sub-title">⚙️ What Happens Inside a Single Neuron</h3>
+ 
+    <p>Every neuron does the same three things. First, it <strong>receives inputs</strong> — numbers coming from the previous layer (or from your raw data). Second, it computes a <strong>weighted sum</strong>: each input is multiplied by a weight, and all the results are added together with a bias term. Third, it passes that sum through an <strong>activation function</strong> to produce its output.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+ 
+    <div class="math-block">
+      z = w₁x₁ + w₂x₂ + … + wₙxₙ + b &nbsp;=&nbsp; <strong>w · x</strong> + b<br><br>
+      output = <strong>σ(z)</strong> &nbsp;[activation function applied to z]
+    </div>
+ 
+    <p>Think of the weights as dials — they control how much each input matters. The bias shifts the output up or down. Training a neural network means finding the right values for all these weights and biases.</p>
+ 
+    <h3 class="sub-title">🔀 Activation Functions: Why Non-Linearity Matters</h3>
+ 
+    <p>Here is a critical insight. If you just stack layers of weighted sums, no matter how many layers you add, the whole network still behaves like a single linear equation. That is extremely limiting. <strong>Activation functions</strong> break this linearity, giving the network the ability to learn curves, boundaries, and complex patterns — not just straight lines.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+ 
+    <p><strong>ReLU</strong> (Rectified Linear Unit) is the most widely used today. It simply outputs the input if it is positive, and zero otherwise. This sounds simple, but it is extremely effective and avoids a major training problem called the vanishing gradient (more on that in the quiz section). <strong>Sigmoid</strong> squashes any number into a range between 0 and 1, which is useful when you need probabilities. <strong>Tanh</strong> is similar but centered at zero, ranging from −1 to 1.</p>
+ 
+    <!-- DIAGRAM 2: Activation Functions -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;padding:20px;">
+        <rect width="820" height="300" fill="#0f1420" rx="12"/>
+ 
+        <!-- ReLU -->
+        <g transform="translate(30,30)">
+          <text x="115" y="18" text-anchor="middle" fill="#4f9eff" font-size="15" font-weight="700">ReLU</text>
+          <text x="115" y="35" text-anchor="middle" fill="#9aa5bb" font-size="11">max(0, x)</text>
+          <rect x="0" y="45" width="230" height="165" rx="8" fill="#141a28" stroke="rgba(79,158,255,0.25)"/>
+          <line x1="10" y1="205" x2="220" y2="205" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <line x1="115" y1="50" x2="115" y2="210" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <polyline points="20,205 115,205 210,60" fill="none" stroke="#4f9eff" stroke-width="3"/>
+          <text x="185" y="75" fill="#4f9eff" font-size="11" font-weight="600">y=x</text>
+          <text x="55" y="200" fill="#4f9eff" font-size="11" font-weight="600">y=0</text>
+          <text x="115" y="225" text-anchor="middle" fill="rgba(154,165,187,0.6)" font-size="10">x</text>
+        </g>
+ 
+        <!-- Sigmoid -->
+        <g transform="translate(295,30)">
+          <text x="115" y="18" text-anchor="middle" fill="#7c5cfc" font-size="15" font-weight="700">Sigmoid</text>
+          <text x="115" y="35" text-anchor="middle" fill="#9aa5bb" font-size="11">1 / (1 + e⁻ˣ)</text>
+          <rect x="0" y="45" width="230" height="165" rx="8" fill="#141a28" stroke="rgba(124,92,252,0.25)"/>
+          <line x1="10" y1="205" x2="220" y2="205" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <line x1="115" y1="50" x2="115" y2="210" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <path d="M 20,202 Q 60,201 80,182 Q 100,158 115,127 Q 130,96 150,70 Q 170,52 210,50" fill="none" stroke="#7c5cfc" stroke-width="3"/>
+          <text x="50" y="200" fill="#7c5cfc" font-size="10" font-weight="600">→ 0</text>
+          <text x="160" y="65" fill="#7c5cfc" font-size="10" font-weight="600">→ 1</text>
+          <text x="115" y="225" text-anchor="middle" fill="rgba(154,165,187,0.6)" font-size="10">x</text>
+        </g>
+ 
+        <!-- Tanh -->
+        <g transform="translate(560,30)">
+          <text x="115" y="18" text-anchor="middle" fill="#00e5b0" font-size="15" font-weight="700">Tanh</text>
+          <text x="115" y="35" text-anchor="middle" fill="#9aa5bb" font-size="11">(eˣ − e⁻ˣ) / (eˣ + e⁻ˣ)</text>
+          <rect x="0" y="45" width="230" height="165" rx="8" fill="#141a28" stroke="rgba(0,229,176,0.25)"/>
+          <line x1="10" y1="127" x2="220" y2="127" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <line x1="115" y1="50" x2="115" y2="210" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+          <path d="M 20,198 Q 55,197 75,178 Q 95,155 115,127 Q 135,99 155,76 Q 175,55 210,54" fill="none" stroke="#00e5b0" stroke-width="3"/>
+          <text x="40" y="195" fill="#00e5b0" font-size="10" font-weight="600">→ −1</text>
+          <text x="158" y="65" fill="#00e5b0" font-size="10" font-weight="600">→ +1</text>
+          <text x="115" y="225" text-anchor="middle" fill="rgba(154,165,187,0.6)" font-size="10">x</text>
+        </g>
+      </svg>
+      <div class="diagram-label">Fig. 2 — Activation Functions: ReLU, Sigmoid, and Tanh</div>
+    </div>
+ 
+    <h3 class="sub-title">📡 The Forward Pass: Data Moving Through the Network</h3>
+ 
+    <p>When you feed data into a neural network, it travels layer by layer from input to output. At each layer, every neuron computes its weighted sum, applies its activation function, and passes the result to the next layer. This one-way journey from input to output is called the <strong>forward pass</strong>. At the end, you get a prediction. The interesting question is: how do we know if the prediction is any good — and how do we improve it?</p>
+
+    <p>To deepen your intuition, it helps to think of neural networks as <strong>hierarchical feature extractors</strong>. In early layers, the network learns simple patterns such as edges, colors, or basic numerical relationships. As data flows deeper, these simple patterns are combined into more complex structures — shapes, objects, or abstract representations. This layered learning is what allows neural networks to perform tasks such as image recognition or language understanding with remarkable accuracy.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+
+    <p>Another important aspect is that neural networks are <strong>data-driven</strong>. They do not rely on manually crafted rules. Instead, they automatically discover useful representations directly from data during training. This makes them highly flexible but also dependent on the quality and quantity of data available. In practice, better data often leads to better models.</p>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 3. BACKPROPAGATION ── -->
+  <section id="backprop" class="reveal">
+    <span class="section-num">03 — Backpropagation</span>
+    <h2 class="section-title purple-title">Backpropagation: How Networks Learn from Mistakes</h2>
+ 
+    <p>A brand new neural network has random weights — so its first predictions are essentially random. <strong>Learning</strong> means systematically adjusting those weights so the predictions get better over time. Backpropagation is the algorithm that makes this happen.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+ 
+    <p>The core idea is simple: after the network makes a prediction, we measure how wrong it was. Then we trace that error backwards through every layer, figuring out how much each weight contributed to the mistake. Once we know each weight's responsibility, we can nudge it in the right direction.</p>
+
+    <p>One subtle but important idea is that backpropagation does not compute gradients independently for each layer from scratch. Instead, it <strong>reuses intermediate computations</strong>, making the process highly efficient even for deep networks. Without this efficiency, training modern neural networks with millions or billions of parameters would be computationally infeasible.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+
+    <p>It is also useful to understand that gradients can sometimes become extremely small as they propagate backward — a problem known as the <strong>vanishing gradient problem</strong>. This can slow down learning in earlier layers. Techniques such as better activation functions (like ReLU), normalization, and improved initialization methods are used in practice to mitigate this issue.</p>
+ 
+    <div class="callout callout-gold">
+      <span class="callout-icon">🏹</span>
+      <div class="callout-title">The Archer Analogy</div>
+      <p>Picture an archer shooting at a target. After each shot, they see exactly how far off they were and in which direction. They adjust their aim accordingly — a little left, a little more power. Backpropagation works the same way: measure the error, trace it back to its source, and make targeted corrections to every weight that was responsible.</p>
+    </div>
+ 
+    <h3 class="sub-title">📉 Step 1: Measuring the Error with a Loss Function</h3>
+ 
+    <p>Before the network can learn, we need a number that captures how wrong the prediction was. This is the <strong>loss function</strong>. The most common choice for regression tasks is Mean Squared Error (MSE): take the difference between the predicted value and the true value, square it, and average across all examples. The goal of training is to make this number as small as possible.</p>
+ 
+    <div class="math-block">
+      L(ŷ, y) = (1/n) · Σᵢ (yᵢ − ŷᵢ)²
+    </div>
+ 
+    <p>Where <strong>y</strong> is the true value and <strong>ŷ</strong> is the network's prediction. When the loss is high, the network is making large errors. When it is low, predictions are close to reality.</p>
+ 
+    <h3 class="sub-title">🔁 Step 2: Tracing Error Backwards with the Chain Rule</h3>
+ 
+    <p>Once we have the loss, we need to answer: <em>which weights caused this error, and by how much?</em> The answer comes from calculus. Specifically, we compute the <strong>partial derivative</strong> of the loss with respect to every weight — this tells us, "if I increase this weight slightly, does the loss go up or down, and how fast?"</p>
+ 
+    <p>Computing these derivatives for a deep network sounds complicated, but the <strong>chain rule</strong> makes it elegant and efficient. Because a neural network is just a sequence of composed functions, the chain rule lets us compute gradients layer by layer, starting from the output and working backwards — hence the name <em>backpropagation</em>.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+ 
+    <div class="math-block">
+      ∂L/∂wᵢⱼ = (∂L/∂aⱼ) · (∂aⱼ/∂zⱼ) · (∂zⱼ/∂wᵢⱼ)
+    </div>
+ 
+    <p>Each term in this product represents one step in the chain: how the loss changes with the activation, how the activation changes with the pre-activation, and how the pre-activation changes with the weight. Multiply them together and you have the exact gradient for that weight.</p>
+
+    <p>This gradient tells us both the <strong>direction</strong> and the <strong>magnitude</strong> of change required for each weight. A positive gradient means increasing the weight will increase the loss, so we should decrease it. A negative gradient means the opposite. The magnitude tells us how sensitive the loss is to that parameter — larger values imply more significant impact.</p>
+
+    <p>In modern implementations, these gradient computations are handled automatically by frameworks such as TensorFlow and PyTorch using a technique called <strong>automatic differentiation</strong>. This allows engineers to focus on designing models rather than manually deriving complex equations.</p>
+ 
+    <!-- DIAGRAM 3: Backprop Flow — IMPROVED -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 380" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;padding:28px 20px;">
+        <defs>
+          <!-- Forward arrow (right-pointing) -->
+          <marker id="arrFwd" markerWidth="10" markerHeight="10" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,8 L10,4 z" fill="#4f9eff"/>
+          </marker>
+          <!-- Backward arrow (left-pointing) -->
+          <marker id="arrBwd" markerWidth="10" markerHeight="10" refX="1" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M10,0 L10,8 L0,4 z" fill="#ff6b6b"/>
+          </marker>
+          <!-- True label arrow (left-pointing, yellow) -->
+          <marker id="arrTrue" markerWidth="10" markerHeight="10" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,8 L10,4 z" fill="#f0c040"/>
+          </marker>
+        </defs>
+ 
+        <rect width="820" height="380" fill="#0f1420" rx="12"/>
+ 
+        <!-- ── BOXES ── -->
+        <!-- Input -->
+        <rect x="20" y="110" width="120" height="60" rx="10" fill="#1a2235" stroke="#4f9eff" stroke-width="2"/>
+        <text x="80" y="136" text-anchor="middle" fill="#4f9eff" font-size="14" font-weight="700">Input</text>
+        <text x="80" y="156" text-anchor="middle" fill="#9aa5bb" font-size="12">x</text>
+ 
+        <!-- Hidden Layers -->
+        <rect x="200" y="110" width="155" height="60" rx="10" fill="#1a2235" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="277" y="136" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700">Hidden Layers</text>
+        <text x="277" y="156" text-anchor="middle" fill="#9aa5bb" font-size="12">σ(Wx + b)</text>
+ 
+        <!-- Output -->
+        <rect x="415" y="110" width="120" height="60" rx="10" fill="#1a2235" stroke="#7c5cfc" stroke-width="2"/>
+        <text x="475" y="136" text-anchor="middle" fill="#7c5cfc" font-size="14" font-weight="700">Output</text>
+        <text x="475" y="156" text-anchor="middle" fill="#9aa5bb" font-size="12">ŷ (prediction)</text>
+ 
+        <!-- Loss -->
+        <rect x="595" y="110" width="105" height="60" rx="10" fill="#1a2235" stroke="#f0c040" stroke-width="2"/>
+        <text x="647" y="136" text-anchor="middle" fill="#f0c040" font-size="14" font-weight="700">Loss</text>
+        <text x="647" y="156" text-anchor="middle" fill="#9aa5bb" font-size="12">L(ŷ, y)</text>
+ 
+        <!-- True Label -->
+        <rect x="700" y="210" width="100" height="55" rx="10" fill="#1a2235" stroke="#00e5b0" stroke-width="2"/>
+        <text x="750" y="235" text-anchor="middle" fill="#00e5b0" font-size="14" font-weight="700">True</text>
+        <text x="750" y="253" text-anchor="middle" fill="#9aa5bb" font-size="12">Label y</text>
+ 
+        <!-- ── FORWARD PASS ARROWS (top row, left to right, blue) ── -->
+        <!-- Input → Hidden -->
+        <line x1="140" y1="140" x2="196" y2="140" stroke="#4f9eff" stroke-width="2.5" marker-end="url(#arrFwd)"/>
+        <!-- Hidden → Output -->
+        <line x1="355" y1="140" x2="411" y2="140" stroke="#4f9eff" stroke-width="2.5" marker-end="url(#arrFwd)"/>
+        <!-- Output → Loss -->
+        <line x1="535" y1="140" x2="591" y2="140" stroke="#4f9eff" stroke-width="2.5" marker-end="url(#arrFwd)"/>
+ 
+        <!-- Forward labels -->
+        <text x="168" y="130" text-anchor="middle" fill="#4f9eff" font-size="11" font-weight="600">forward</text>
+        <text x="383" y="130" text-anchor="middle" fill="#4f9eff" font-size="11" font-weight="600">forward</text>
+        <text x="563" y="130" text-anchor="middle" fill="#4f9eff" font-size="11" font-weight="600">predict</text>
+ 
+        <!-- True label arrow (True Label → Loss, curved upward) -->
+        <path d="M 750,210 Q 750,170 705,170" fill="none" stroke="#f0c040" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrTrue)"/>
+        <text x="762" y="185" text-anchor="middle" fill="#f0c040" font-size="11" font-weight="600">compare</text>
+ 
+        <!-- ── BACKWARD PASS ARROWS (bottom row, right to left, red) ── -->
+        <!-- Loss → Output grad -->
+        <line x1="593" y1="185" x2="537" y2="205" stroke="#ff6b6b" stroke-width="2.5" marker-end="url(#arrBwd)"/>
+        <!-- Output → Hidden grad -->
+        <line x1="413" y1="205" x2="357" y2="205" stroke="#ff6b6b" stroke-width="2.5" marker-end="url(#arrBwd)"/>
+        <!-- Hidden → Input grad -->
+        <line x1="198" y1="205" x2="142" y2="205" stroke="#ff6b6b" stroke-width="2.5" marker-end="url(#arrBwd)"/>
+ 
+        <!-- Backward gradient labels -->
+        <text x="563" y="222" text-anchor="middle" fill="#ff6b6b" font-size="11" font-weight="600">∂L/∂ŷ</text>
+        <text x="383" y="222" text-anchor="middle" fill="#ff6b6b" font-size="11" font-weight="600">∂L/∂W₂</text>
+        <text x="168" y="222" text-anchor="middle" fill="#ff6b6b" font-size="11" font-weight="600">∂L/∂W₁</text>
+ 
+        <!-- Vertical connectors (forward row to backward row) -->
+        <line x1="80" y1="170" x2="80" y2="205" stroke="rgba(154,165,187,0.25)" stroke-width="1" stroke-dasharray="3"/>
+        <line x1="277" y1="170" x2="277" y2="205" stroke="rgba(154,165,187,0.25)" stroke-width="1" stroke-dasharray="3"/>
+        <line x1="475" y1="170" x2="475" y2="205" stroke="rgba(154,165,187,0.25)" stroke-width="1" stroke-dasharray="3"/>
+ 
+        <!-- ── LEGEND ── -->
+        <rect x="20" y="290" width="780" height="70" rx="8" fill="rgba(255,255,255,0.02)" stroke="rgba(154,165,187,0.1)" stroke-width="1"/>
+        <text x="40" y="314" fill="#4f9eff" font-size="13" font-weight="700">● Forward Pass</text>
+        <text x="40" y="334" fill="#9aa5bb" font-size="11">Data and predictions flow left → right (blue arrows)</text>
+        <text x="290" y="314" fill="#ff6b6b" font-size="13" font-weight="700">● Backward Pass</text>
+        <text x="290" y="334" fill="#9aa5bb" font-size="11">Gradients flow right → left to update each weight (red arrows)</text>
+        <text x="560" y="314" fill="#f0c040" font-size="13" font-weight="700">● True Label</text>
+        <text x="560" y="334" fill="#9aa5bb" font-size="11">Ground truth feeds into the loss (dashed yellow)</text>
+      </svg>
+      <div class="diagram-label">Fig. 3 — Backpropagation Flow</div>
+    </div>
+ 
+    <h3 class="sub-title">🪜 The Full Training Loop, Step by Step</h3>
+ 
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h4>Forward Pass</h4>
+          <p>Input data flows through the network layer by layer, producing a prediction <strong>ŷ</strong>. All intermediate values are stored in memory — they will be needed when computing gradients in the backward pass.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h4>Compute the Loss</h4>
+          <p>The loss function compares the prediction <strong>ŷ</strong> to the true label <strong>y</strong> and produces a single number — the error. A high loss means the prediction was far off. A low loss means it was close.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h4>Compute Output Gradients</h4>
+          <p>Starting at the output, we compute <strong>∂L/∂ŷ</strong> — how sensitive the loss is to small changes in the prediction. This is the first gradient and the starting point for our backward journey.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-body">
+          <h4>Propagate Gradients Backwards</h4>
+          <p>Using the chain rule, gradients flow backwards through every layer. Each weight receives a gradient that tells us exactly how much it contributed to the error — and in which direction we should adjust it.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">05</div>
+        <div class="step-body">
+          <h4>Update the Weights</h4>
+          <p>Each weight is updated using a simple rule: <strong>w ← w − η · ∂L/∂w</strong>, where <strong>η</strong> is the learning rate. Weights that contributed more to the error get adjusted more. Weights that barely mattered get adjusted less.</p>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">06</div>
+        <div class="step-body">
+          <h4>Repeat</h4>
+          <p>This entire cycle — forward pass, loss, backward pass, update — is repeated for thousands of mini-batches and many training epochs. Each iteration nudges the weights a little closer to their optimal values, and the network gradually improves.</p>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="callout callout-blue">
+      <span class="callout-icon">📌</span>
+      <div class="callout-title">Why This Was a Breakthrough</div>
+      <p>For a long time, nobody had a practical way to train neural networks with more than one hidden layer. The breakthrough was realizing that the chain rule, combined with efficient computation, could propagate useful learning signals all the way through deep networks. This unlocked the ability to train networks with many layers — and ultimately enabled the deep learning revolution we are living through today.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+    </div>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 4. GRADIENT DESCENT ── -->
+  <section id="gd" class="reveal">
+    <span class="section-num">04 — Gradient Descent</span>
+    <h2 class="section-title green-title">Gradient Descent: Finding the Best Weights</h2>
+ 
+    <p>Backpropagation gives us the gradients — numbers that tell us which direction each weight should move to reduce the error. <strong>Gradient descent</strong> is the algorithm that actually moves them. It is the optimizer that slowly turns a randomly initialized network into something useful.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+ 
+    <div class="callout callout-green">
+      <span class="callout-icon">🏔️</span>
+      <div class="callout-title">The Blindfolded Hiker</div>
+      <p>Imagine you are blindfolded on a hilly landscape, trying to find the lowest valley. You cannot see the terrain — you can only feel the slope beneath your feet. Your strategy: at each step, feel which direction is steepest downhill, and take one step in that direction. Repeat, and you will eventually reach a valley. This is exactly what gradient descent does — each weight is a dimension in the landscape, and the loss is the altitude.</p>
+    </div>
+ 
+    <h3 class="sub-title">🧮 The Update Rule</h3>
+ 
+    <p>The update rule is simple. For every parameter <strong>θ</strong> in the network:</p>
+ 
+    <div class="math-block">
+      θₜ₊₁ = θₜ − η · ∇θ L(θₜ)
+    </div>
+ 
+    <p>Here, <strong>η</strong> (eta) is the <em>learning rate</em> — it controls how big each step is. If the learning rate is too large, you overshoot the minimum and bounce around. If it is too small, training takes forever. Choosing a good learning rate is one of the most important practical decisions when training a network.</p>
+ 
+    <!-- DIAGRAM 4: Loss Landscape -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 340" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;padding:20px;">
+        <defs>
+          <linearGradient id="gradStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#4f9eff"/>
+            <stop offset="50%" stop-color="#7c5cfc"/>
+            <stop offset="100%" stop-color="#4f9eff"/>
+          </linearGradient>
+          <marker id="stepArr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#ff6b6b"/>
+          </marker>
+        </defs>
+        <rect width="820" height="340" fill="#0f1420" rx="12"/>
+ 
+        <!-- Loss curve -->
+        <path d="M 60,85 C 100,87 130,95 160,148 C 180,182 195,208 220,216 C 240,224 265,206 280,186 C 295,168 305,186 315,206 C 325,224 345,246 382,250 C 418,254 452,226 482,190 C 512,156 542,115 572,100 C 602,86 642,82 682,80 C 712,78 742,80 762,81" fill="none" stroke="url(#gradStroke)" stroke-width="3.5"/>
+ 
+        <!-- Axes -->
+        <line x1="50" y1="280" x2="790" y2="280" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+        <line x1="50" y1="280" x2="50" y2="55" stroke="rgba(154,165,187,0.35)" stroke-width="1.5"/>
+        <text x="420" y="305" text-anchor="middle" fill="#9aa5bb" font-size="13" font-weight="500">Parameter Value (θ)</text>
+        <text x="28" y="175" text-anchor="middle" fill="#9aa5bb" font-size="13" font-weight="500" transform="rotate(-90,28,175)">Loss L(θ)</text>
+ 
+        <!-- Global minimum -->
+        <circle cx="382" cy="250" r="8" fill="#00e5b0" stroke="#0f1420" stroke-width="2.5"/>
+        <line x1="382" y1="242" x2="382" y2="280" stroke="#00e5b0" stroke-width="1.5" stroke-dasharray="5"/>
+        <text x="382" y="296" text-anchor="middle" fill="#00e5b0" font-size="12" font-weight="700">Global Min</text>
+ 
+        <!-- Local minimum -->
+        <circle cx="220" cy="216" r="6" fill="#f0c040" stroke="#0f1420" stroke-width="2"/>
+        <text x="215" y="265" text-anchor="middle" fill="#f0c040" font-size="11" font-weight="600">Local Min</text>
+ 
+        <!-- Starting point -->
+        <circle cx="682" cy="80" r="8" fill="#ff6b6b" stroke="white" stroke-width="2"/>
+        <text x="682" y="67" text-anchor="middle" fill="#ff6b6b" font-size="12" font-weight="700">Start</text>
+ 
+        <!-- Step arrows going downhill -->
+        <line x1="682" y1="80" x2="634" y2="83" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="634" y1="83" x2="584" y2="92" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="584" y1="92" x2="534" y2="104" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="534" y1="104" x2="484" y2="127" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="484" y1="127" x2="444" y2="162" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="444" y1="162" x2="414" y2="192" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="414" y1="192" x2="394" y2="220" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+        <line x1="394" y1="220" x2="384" y2="247" stroke="#ff6b6b" stroke-width="2" marker-end="url(#stepArr)"/>
+ 
+        <!-- Step dots -->
+        <circle cx="634" cy="83" r="4" fill="#ff6b6b"/>
+        <circle cx="584" cy="92" r="4" fill="#ff6b6b"/>
+        <circle cx="534" cy="104" r="4" fill="#ff6b6b"/>
+        <circle cx="484" cy="127" r="4" fill="#ff6b6b"/>
+        <circle cx="444" cy="162" r="4" fill="#ff6b6b"/>
+        <circle cx="414" cy="192" r="4" fill="#ff6b6b"/>
+        <circle cx="394" cy="220" r="4" fill="#ff6b6b"/>
+ 
+        <text x="410" y="325" text-anchor="middle" fill="rgba(154,165,187,0.7)" font-size="12">Each red dot = one gradient descent step. The network moves toward the minimum.</text>
+      </svg>
+      <div class="diagram-label">Fig. 4 — Gradient Descent on the Loss Landscape</div>
+    </div>
+ 
+    <h3 class="sub-title">⚖️ Three Ways to Run Gradient Descent</h3>
+ 
+    <p>In practice, you have to decide how much data to use for each weight update. There are three main approaches:</p>
+ 
+    <div class="compare-grid">
+      <div class="compare-card">
+        <h4><span class="tag tag-blue">Batch</span> Gradient Descent</h4>
+        <p>Uses the <strong>entire dataset</strong> for every update. Very accurate gradient estimates, but prohibitively slow for large datasets. Rarely practical in modern deep learning.</p>
+      </div>
+      <div class="compare-card">
+        <h4><span class="tag tag-purple">Stochastic</span> Gradient Descent (SGD)</h4>
+        <p>Uses a <strong>single random sample</strong> per update. Extremely fast, but gradients are noisy — the path to the minimum is erratic. Can sometimes help escape local minima.<sup class="ref" style="color:#4f9eff;">[14]</sup></p>
+      </div>
+      <div class="compare-card">
+        <h4><span class="tag tag-green">Mini-Batch</span> Gradient Descent</h4>
+        <p>Uses a <strong>small batch</strong> (typically 32–256 samples) per step. The default choice in modern deep learning: balances speed, stability, and GPU efficiency perfectly.</p>
+      </div>
+    </div>
+ 
+    <h3 class="sub-title">🚀 Modern Optimizers: Smarter Ways to Descend</h3>
+ 
+    <p>Plain gradient descent works, but modern deep learning can do much better. Advanced optimizers automatically adapt the learning rate, smooth out noisy gradients, and navigate the loss landscape more efficiently:</p>
+ 
+    <div class="compare-grid">
+      <div class="compare-card">
+        <h4><span class="tag tag-blue">Momentum</span></h4>
+        <p>Adds a "velocity" to gradient updates — like a ball rolling downhill, it builds speed in consistent directions and dampens oscillations. Converges faster than plain SGD.</p>
+      </div>
+      <div class="compare-card">
+        <h4><span class="tag tag-purple">RMSProp</span></h4>
+        <p>Adapts the learning rate separately for each weight based on recent gradient magnitudes. Parameters that receive large gradients get a smaller effective learning rate, and vice versa.</p>
+      </div>
+      <div class="compare-card">
+        <h4><span class="tag tag-gold">Adam</span></h4>
+        <p><strong>Adaptive Moment Estimation</strong> — combines momentum and RMSProp. Fast, robust, and requires minimal tuning. The go-to optimizer for most deep learning tasks today.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+      </div>
+    </div>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 5. UAT ── -->
+  <section id="uat" class="reveal">
+    <span class="section-num">05 — Universal Approximation Theorem</span>
+    <h2 class="section-title gold-title">The Universal Approximation Theorem: Why Neural Networks Can Learn Anything</h2>
+ 
+    <p>We have seen how neural networks are built and how they learn. But there is a deeper question worth asking: <em>is there any mathematical limit to what a neural network can represent?</em> Are there functions that no network could ever approximate, no matter how large? The answer — proven rigorously — is that for continuous functions, no such limit exists. This result is the <strong>Universal Approximation Theorem (UAT)</strong>.</p>
+ 
+    <div class="callout callout-gold">
+      <span class="callout-icon">✨</span>
+      <div class="callout-title">The Core Idea</div>
+      <p>A feedforward neural network with a <strong>single hidden layer</strong> containing enough neurons can approximate <strong>any continuous function</strong> on a bounded region, to any level of accuracy you specify. Make the hidden layer wide enough, and the network can get arbitrarily close to any target function.<sup class="ref" style="color:#4f9eff;">[3]</sup><sup class="ref" style="color:#4f9eff;">[2]</sup></p>
+    </div>
+ 
+    <h3 class="sub-title">🧩 The Intuition: Curve Fitting with Pieces</h3>
+ 
+    <p>Think about approximating a complex curve — say, a wavy line that goes up and down unpredictably. One way to do it is with many small, simple pieces: use horizontal steps to approximate the shape, and as you use more and smaller steps, the approximation gets closer and closer to the real curve. Neural networks do something conceptually similar. Each neuron contributes a small, localized "bump" or "step" to the overall function. With enough neurons, these bumps can be arranged to approximate virtually any shape.</p>
+ 
+    <p>This is why increasing the width (number of neurons) of a network increases its expressive power. More neurons = more building blocks = finer approximations.<sup class="ref" style="color:#4f9eff;">[2]</sup></p>
+ 
+    <!-- DIAGRAM 5: UAT Concept -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 320" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block;padding:20px;">
+        <rect width="820" height="320" fill="#0f1420" rx="12"/>
+ 
+        <!-- Left panel: Target function -->
+        <rect x="30" y="30" width="235" height="225" rx="10" fill="#141a28" stroke="rgba(240,192,64,0.3)"/>
+        <text x="147" y="55" text-anchor="middle" fill="#f0c040" font-size="14" font-weight="700">Target Function f(x)</text>
+        <text x="147" y="72" text-anchor="middle" fill="#9aa5bb" font-size="11">Any continuous function</text>
+        <path d="M 45,190 C 65,190 75,100 95,100 C 115,100 125,190 145,190 C 165,190 175,100 195,100 C 215,100 225,190 250,190" fill="none" stroke="#f0c040" stroke-width="2.5"/>
+        <line x1="45" y1="230" x2="250" y2="230" stroke="rgba(154,165,187,0.3)" stroke-width="1.2"/>
+        <line x1="45" y1="75" x2="45" y2="230" stroke="rgba(154,165,187,0.3)" stroke-width="1.2"/>
+        <text x="147" y="248" text-anchor="middle" fill="#9aa5bb" font-size="11">x</text>
+ 
+        <!-- Center arrow -->
+        <text x="295" y="147" text-anchor="middle" fill="rgba(154,165,187,0.5)" font-size="28">→</text>
+        <text x="295" y="167" text-anchor="middle" fill="#9aa5bb" font-size="11">trains</text>
+ 
+        <!-- Middle: Neural Network box -->
+        <rect x="320" y="30" width="180" height="225" rx="10" fill="#141a28" stroke="rgba(79,158,255,0.3)"/>
+        <text x="410" y="55" text-anchor="middle" fill="#4f9eff" font-size="14" font-weight="700">Neural Network</text>
+        <text x="410" y="72" text-anchor="middle" fill="#9aa5bb" font-size="11">Learns weights W, b</text>
+        <!-- Mini network -->
+        <circle cx="360" cy="120" r="13" fill="#1a2235" stroke="#4f9eff" stroke-width="1.8"/>
+        <circle cx="360" cy="160" r="13" fill="#1a2235" stroke="#4f9eff" stroke-width="1.8"/>
+        <circle cx="360" cy="200" r="13" fill="#1a2235" stroke="#4f9eff" stroke-width="1.8"/>
+        <circle cx="410" cy="110" r="13" fill="#1a2235" stroke="#7c5cfc" stroke-width="1.8"/>
+        <circle cx="410" cy="145" r="13" fill="#1a2235" stroke="#7c5cfc" stroke-width="1.8"/>
+        <circle cx="410" cy="180" r="13" fill="#1a2235" stroke="#7c5cfc" stroke-width="1.8"/>
+        <circle cx="410" cy="215" r="13" fill="#1a2235" stroke="#7c5cfc" stroke-width="1.8"/>
+        <circle cx="460" cy="160" r="13" fill="#1a2235" stroke="#00e5b0" stroke-width="1.8"/>
+        <g stroke="rgba(79,158,255,0.2)" stroke-width="0.9">
+          <line x1="373" y1="120" x2="397" y2="110"/><line x1="373" y1="120" x2="397" y2="145"/>
+          <line x1="373" y1="160" x2="397" y2="145"/><line x1="373" y1="160" x2="397" y2="180"/>
+          <line x1="373" y1="200" x2="397" y2="180"/><line x1="373" y1="200" x2="397" y2="215"/>
+          <line x1="423" y1="110" x2="447" y2="160"/><line x1="423" y1="145" x2="447" y2="160"/>
+          <line x1="423" y1="180" x2="447" y2="160"/><line x1="423" y1="215" x2="447" y2="160"/>
+        </g>
+        <text x="410" y="248" text-anchor="middle" fill="#9aa5bb" font-size="11">f̂(x) ≈ f(x)</text>
+ 
+        <!-- Right arrow -->
+        <text x="525" y="147" text-anchor="middle" fill="rgba(154,165,187,0.5)" font-size="28">→</text>
+        <text x="525" y="167" text-anchor="middle" fill="#9aa5bb" font-size="11">outputs</text>
+ 
+        <!-- Right panel: Approximated function -->
+        <rect x="555" y="30" width="235" height="225" rx="10" fill="#141a28" stroke="rgba(0,229,176,0.3)"/>
+        <text x="672" y="55" text-anchor="middle" fill="#00e5b0" font-size="14" font-weight="700">Approximation f̂(x)</text>
+        <text x="672" y="72" text-anchor="middle" fill="#9aa5bb" font-size="11">Very close to target</text>
+        <!-- Network output (slightly imperfect) -->
+        <path d="M 570,190 C 590,189 601,101 621,100 C 641,99 650,190 670,190 C 690,190 699,101 719,100 C 739,100 747,188 772,189" fill="none" stroke="#00e5b0" stroke-width="2.5"/>
+        <!-- True function faint in background -->
+        <path d="M 570,190 C 590,190 600,100 620,100 C 640,100 650,190 670,190 C 690,190 700,100 720,100 C 740,100 750,190 773,190" fill="none" stroke="rgba(240,192,64,0.3)" stroke-width="1.5" stroke-dasharray="5"/>
+        <line x1="570" y1="230" x2="775" y2="230" stroke="rgba(154,165,187,0.3)" stroke-width="1.2"/>
+        <line x1="570" y1="75" x2="570" y2="230" stroke="rgba(154,165,187,0.3)" stroke-width="1.2"/>
+        <!-- Legend -->
+        <line x1="575" y1="258" x2="597" y2="258" stroke="#00e5b0" stroke-width="2.5"/>
+        <text x="603" y="262" fill="#00e5b0" font-size="11" font-weight="600">Network f̂(x)</text>
+        <line x1="680" y1="258" x2="702" y2="258" stroke="rgba(240,192,64,0.5)" stroke-width="1.5" stroke-dasharray="5"/>
+        <text x="708" y="262" fill="rgba(240,192,64,0.7)" font-size="11">True f(x)</text>
+ 
+        <!-- Bottom theorem statement -->
+        <text x="410" y="295" text-anchor="middle" fill="rgba(154,165,187,0.75)" font-size="12" font-weight="500">∀ ε &gt; 0, ∃ network such that |f(x) − f̂(x)| &lt; ε for all x in the domain</text>
+      </svg>
+      <div class="diagram-label">Fig. 5 — Universal Approximation: A network can get arbitrarily close to any continuous function</div>
+    </div>
+ 
+    <h3 class="sub-title">🔍 The Formal Statement (Plain English)</h3>
+ 
+    <p>Pick any continuous function <strong>f</strong> defined on a bounded region. Pick any tolerance <strong>ε</strong> — no matter how tiny. The theorem guarantees that there exists a single-hidden-layer neural network <strong>F</strong> such that at every point in the domain, the network's output is within ε of the true function:</p>
+ 
+    <div class="math-block">
+      sup<sub>x ∈ K</sub> | f(x) − F(x) | &lt; ε
+    </div>
+ 
+    <p>In other words: make your tolerance as strict as you like. There will always be a neural network that meets it. This holds for any continuous function on any compact (closed and bounded) domain, as long as the activation function is non-constant.<sup class="ref" style="color:#4f9eff;">[3]</sup><sup class="ref" style="color:#4f9eff;">[2]</sup></p>
+ 
+    <h3 class="sub-title">⚠️ What the Theorem Does NOT Mean</h3>
+ 
+    <div class="callout callout-red">
+      <span class="callout-icon">⚡</span>
+      <div class="callout-title">Important Limitations</div>
+      <p>The UAT is an <em>existence</em> proof — it says a network with the right weights <strong>can</strong> represent any function. But it does not tell you how to find those weights, how large the network needs to be, or whether gradient descent will successfully train it. In practice, a network that perfectly fits training data may still fail on new data (this is called overfitting). The theorem provides theoretical justification, not a training recipe.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+    </div>
+ 
+    <h3 class="sub-title">🔬 Width vs. Depth: The Modern Perspective</h3>
+ 
+    <p>The original theorem focuses on <em>width</em> — making a single hidden layer very large. But modern deep learning favors <em>depth</em>: many layers, each of moderate size. Why? Deeper networks can represent certain functions exponentially more compactly than shallow ones. They also learn in a hierarchical way — early layers detect simple patterns, and later layers combine them into complex concepts. This is why images are processed as edges → textures → shapes → objects as you go deeper into a network.<sup class="ref" style="color:#4f9eff;">[12]</sup><sup class="ref" style="color:#4f9eff;">[1]</sup></p>
+ 
+    <p>The interplay between width, depth, and what a network can efficiently represent is still an active research area.<sup class="ref" style="color:#4f9eff;">[6]</sup><sup class="ref" style="color:#4f9eff;">[7]</sup></p>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 6. APPLICATIONS ── -->
+  <section id="apps" class="reveal">
+    <span class="section-num">06 — Applications</span>
+    <h2 class="section-title red-title">Real-World Applications: Where Theory Meets Practice</h2>
+ 
+    <p>Everything we have discussed — how neurons compute, how backpropagation propagates errors, how gradient descent optimizes weights, and how the UAT justifies their expressiveness — is not just abstract theory. It powers technologies you interact with every day.</p>
+ 
+    <div class="app-grid">
+      <div class="app-card">
+        <span class="app-icon">🖼️</span>
+        <h4>Computer Vision</h4>
+        <p>Face recognition, medical imaging, autonomous vehicles, and satellite analysis all rely on deep convolutional networks trained via backpropagation.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🗣️</span>
+        <h4>Natural Language Processing</h4>
+        <p>Large language models like GPT, Claude, and Gemini are massive neural networks trained with gradient descent on enormous text datasets, enabling complex reasoning and generation.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🎵</span>
+        <h4>Audio &amp; Speech</h4>
+        <p>Speech recognition (Siri, Alexa), real-time translation, music generation, and noise cancellation all use deep neural networks trained end-to-end.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">💊</span>
+        <h4>Drug Discovery</h4>
+        <p>Neural networks predict protein folding (AlphaFold), drug-target interactions, and molecular properties — dramatically accelerating biomedical research.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">📈</span>
+        <h4>Financial Modeling</h4>
+        <p>Fraud detection, algorithmic trading, credit scoring, and risk assessment all use neural networks fine-tuned with backpropagation on financial data.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🎮</span>
+        <h4>Reinforcement Learning</h4>
+        <p>AlphaGo, OpenAI Five, and other game-playing AIs use deep networks combined with RL — achieving superhuman performance through millions of self-play iterations.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🌡️</span>
+        <h4>Climate Science</h4>
+        <p>Neural networks model atmospheric dynamics, predict extreme weather events, and help optimize renewable energy systems at scale.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🤖</span>
+        <h4>Robotics</h4>
+        <p>Neural networks enable robots to perceive their environment, plan actions, and continuously improve through real-world experience using gradient-based learning.</p>
+      </div>
+    </div>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 7. KEY TAKEAWAYS ── -->
+  <section id="takeaways" class="reveal">
+    <span class="section-num">07 — Key Takeaways</span>
+    <h2 class="section-title blue-title">Key Takeaways</h2>
+    <p>Here is what you should walk away with — the core ideas that tie everything together.</p>
+ 
+    <div class="takeaway-grid">
+      <div class="takeaway-card tk-blue">
+        <h4>🧠 Neural Networks Are Mathematical Functions</h4>
+        <p>There is no magic here. A neural network is a parameterized mathematical function built from layers of weighted sums and activation functions. Its power comes from scale and composition, not mystery.</p>
+      </div>
+      <div class="takeaway-card tk-purple">
+        <h4>🔗 Backprop = Chain Rule at Scale</h4>
+        <p>Backpropagation is the chain rule of calculus applied efficiently across a deep computational graph. It gives every weight in the network a precise signal about how it should change to reduce the error.<sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+      </div>
+      <div class="takeaway-card tk-green">
+        <h4>⛰️ Gradient Descent Finds the Best Weights</h4>
+        <p>Learning is an optimization problem. Gradient descent moves all weights in the direction that reduces the loss. Modern variants like Adam make this faster, more stable, and more robust.<sup class="ref" style="color:#4f9eff;">[12]</sup></p>
+      </div>
+      <div class="takeaway-card tk-gold">
+        <h4>🔬 The UAT Justifies Their Power</h4>
+        <p>Neural networks can theoretically approximate any continuous function to any desired accuracy. This is why they succeed across such a wide range of tasks.<sup class="ref" style="color:#4f9eff;">[2]</sup><sup class="ref" style="color:#4f9eff;">[3]</sup></p>
+      </div>
+      <div class="takeaway-card tk-red">
+        <h4>⚠️ Approximation ≠ Generalization</h4>
+        <p>A network that perfectly fits training data may fail on new data. The UAT says nothing about generalization. That requires regularization, diverse data, and careful model design.</p>
+      </div>
+      <div class="takeaway-card tk-blue">
+        <h4>🚀 Depth Enables Hierarchy</h4>
+        <p>Deep networks build complex representations layer by layer — edges become textures, textures become shapes, shapes become objects. Depth is what makes this hierarchical feature learning possible.</p>
+      </div>
+      <div class="takeaway-card tk-green">
+        <h4>🔄 The Training Loop is the Core</h4>
+        <p>Forward pass → compute loss → backward pass → update weights. This cycle, repeated millions of times on real data, is what transforms a random initialization into a powerful predictor.</p>
+      </div>
+      <div class="takeaway-card tk-purple">
+        <h4>📚 The Field Keeps Evolving</h4>
+        <p>From foundational approximation theory<sup class="ref" style="color:#4f9eff;">[1]</sup> to the latest generalization results<sup class="ref" style="color:#4f9eff;">[7]</sup>, deep learning is as much an active research field as it is an engineering discipline. The best is still ahead.</p>
+      </div>
+    </div>
+ 
+    <h3 class="sub-title">🔭 What's Next in the Field</h3>
+    <p><strong>Transformer architectures</strong> have extended neural networks to long-range sequence modeling, powering everything from language models to protein structure prediction. <strong>Diffusion models</strong> have redefined what is possible in generative AI. <strong>Neuromorphic hardware</strong> is exploring chips that mimic biological neural dynamics more closely. On the theory side, extending the UAT to handle generalization guarantees — not just approximation — remains a critical open problem. The tension between width and depth, the role of activation functions, and the geometry of the loss landscape are all deeply active research areas.<sup class="ref" style="color:#4f9eff;">[6]</sup><sup class="ref" style="color:#4f9eff;">[7]</sup></p>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── 8. QUIZ ── -->
+  <section id="quiz" class="reveal">
+    <span class="section-num">08 — Quick Quiz</span>
+    <h2 class="section-title purple-title">Quick Quiz: Test Your Understanding</h2>
+    <p>Six quick questions to check what you have learned. The MCQs are interactive — click an option to see if you got it right!</p>
+ 
+    <div class="quiz-wrap">
+ 
+      <!-- Q1 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">1</div><div>What is the main purpose of an activation function in a neural network?</div></div>
+        <div class="quiz-options" data-correct="B">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>To initialize the weights of the network randomly</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>To add non-linearity, so the network can learn complex patterns beyond straight lines</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>To measure the error between the prediction and the true label</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>To normalize input data before it enters the network</div>
+        </div>
+      </div>
+ 
+      <!-- Q2 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">2</div><div>Backpropagation is fundamentally an application of which mathematical concept?</div></div>
+        <div class="quiz-options" data-correct="C">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>Bayes' Theorem</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>The Fourier Transform</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>The Chain Rule of Calculus</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>Taylor Series Expansion</div>
+        </div>
+      </div>
+ 
+      <!-- Q3 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">3</div><div>In the gradient descent update rule, what does the learning rate η control?</div></div>
+        <div class="quiz-options" data-correct="A">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>How large each update step is when moving in the direction of the negative gradient</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>The number of hidden layers in the network</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>How many training epochs to run</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>The number of neurons in the output layer</div>
+        </div>
+      </div>
+ 
+      <!-- Q4 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">4</div><div>Who first formally proved the Universal Approximation Theorem for sigmoidal activation functions?</div></div>
+        <div class="quiz-options" data-correct="B">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>Rumelhart, Hinton &amp; Williams (1986)</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>Cybenko (1989)</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>Goodfellow, Bengio &amp; Courville (2016)</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>Bottou (2010)</div>
+        </div>
+      </div>
+ 
+      <!-- Q5 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">5</div><div>Which variant of gradient descent uses a small random subset of training data for each weight update?</div></div>
+        <div class="quiz-options" data-correct="C">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>Batch Gradient Descent</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>Full Gradient Descent</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>Mini-Batch Gradient Descent</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>Momentum Gradient Descent</div>
+        </div>
+      </div>
+ 
+      <!-- Q6 -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">6</div><div>The UAT guarantees that a network can approximate any continuous function. What does it NOT guarantee?</div></div>
+        <div class="quiz-options" data-correct="D">
+          <div class="quiz-option" data-val="A"><div class="opt-letter">A</div>That an approximating network with the right weights exists</div>
+          <div class="quiz-option" data-val="B"><div class="opt-letter">B</div>That the approximation can be made arbitrarily accurate</div>
+          <div class="quiz-option" data-val="C"><div class="opt-letter">C</div>That the result applies to any compact domain</div>
+          <div class="quiz-option" data-val="D"><div class="opt-letter">D</div>That training will find those weights or that the network will generalize to new data</div>
+        </div>
+      </div>
+ 
+      <!-- Q7 Conceptual -->
+      <div class="quiz-q">
+        <div class="quiz-q-text"><div class="quiz-num">7</div><div><strong>Conceptual:</strong> Why does ReLU often lead to better training than sigmoid in deep networks? Explain the vanishing gradient problem in your own words.</div></div>
+        <div class="quiz-conceptual">
+          <textarea placeholder="Write your answer here…"></textarea>
+          <button class="btn" onclick="this.nextElementSibling.classList.toggle('show')">Show Model Answer</button>
+          <div class="quiz-answer">
+            <strong>Model Answer:</strong> In deep networks, sigmoid outputs are always between 0 and 1, and its gradients are always below 0.25. When the chain rule multiplies these small gradients together across many layers, the result shrinks exponentially — approaching zero by the time it reaches early layers. Those layers receive almost no learning signal and train extremely slowly or not at all. This is the vanishing gradient problem. ReLU solves it because its gradient is exactly 1 for any positive input. Gradients can flow backward through many layers without shrinking, allowing deep networks to train effectively. This is why ReLU became the default activation for modern deep learning.
+          </div>
+        </div>
+      </div>
+ 
+    </div>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── CONCLUSION ── -->
+  <section class="reveal">
+    <span class="section-num">Conclusion</span>
+    <h2 class="section-title blue-title">Conclusion</h2>
+ 
+    <p>We have covered a lot of ground. Starting from a single artificial neuron, we built up to full multi-layer networks. We saw how backpropagation uses the chain rule to assign credit for every mistake, how gradient descent systematically improves weights iteration by iteration, and how the Universal Approximation Theorem provides a mathematical guarantee that neural networks can represent virtually any function.<sup class="ref" style="color:#4f9eff;">[2]</sup><sup class="ref" style="color:#4f9eff;">[3]</sup><sup class="ref" style="color:#4f9eff;">[13]</sup></p>
+ 
+    <p>The key insight to carry forward is this: neural networks are not black boxes. They are well-understood mathematical machines, trained by well-understood algorithms, with well-understood theoretical foundations. The more clearly you understand these foundations, the better equipped you are to design, debug, and improve them.</p>
+ 
+    <p>The field moves fast. New architectures, better optimizers, stronger theoretical results, and entirely new paradigms appear regularly. But every one of them is built on the concepts covered here. Master these, and everything else becomes easier to understand.</p>
+ 
+    <div class="callout callout-blue">
+      <span class="callout-icon">🚀</span>
+      <div class="callout-title">What to Explore Next</div>
+      <p>A great next step is to implement a small neural network from scratch using NumPy — doing this once makes backpropagation completely tangible. From there, explore convolutional networks for images, recurrent networks for sequences, and the attention mechanism that powers modern transformers. The deep learning textbook<sup class="ref" style="color:#4f9eff;">[12]</sup> is the definitive reference for going deeper into any of these topics.</p>
+    </div>
+  </section>
+ 
+  <div class="divider"></div>
+ 
+  <!-- ── REFERENCES ── -->
+  <section id="refs" class="reveal">
+    <span class="section-num">09 — References</span>
+    <h2 class="section-title blue-title">References</h2>
+ <ol class="ref-list">
+
+<li class="ref-item">K. Hornik, "Approximation capabilities of multilayer feedforward networks" (1991) — <a href="https://web.njit.edu/~usman/courses/cs677/hornik-nn-1991.pdf" target="_blank">[link]</a></li>
+
+<li class="ref-item">K. Hornik, M. Stinchcombe, H. White, "Universal approximators" (1989) — <a href="https://www.sciencedirect.com/science/article/pii/089360809190009T" target="_blank">[link]</a></li>
+
+<li class="ref-item">G. Cybenko, "Sigmoidal function approximation" (1989) — <a href="https://www.mathematik.uni-wuerzburg.de/fileadmin/10040900/2019/Seminar__Artificial_Neural_Network__24_9__.pdf" target="_blank">[link]</a></li>
+
+<li class="ref-item">M. Leshno et al., "Nonpolynomial activation networks" (1993) — <a href="https://archive.nyu.edu/bitstream/2451/14384/1/IS-91-26.pdf" target="_blank">[link]</a></li>
+
+<li class="ref-item">T. Nishijima, "Universal Approximation Theorem" (2021) — <a href="https://arxiv.org/abs/2102.10993" target="_blank">[link]</a></li>
+
+<li class="ref-item">W. Wang et al., "Universal approximation method" (2025) — <a href="https://arxiv.org/pdf/2511.07857" target="_blank">[link]</a></li>
+
+<li class="ref-item">V. E. Ismailov, "Universal approximation theorem" (2026) — <a href="https://www.sciencedirect.com/science/article/pii/S0020019026000049" target="_blank">[link]</a></li>
+
+<li class="ref-item">Universal Approximation Theorems — ResearchGate (2019) — <a href="https://www.researchgate.net/publication/336361517_Universal_Approximation_Theorems" target="_blank">[link]</a></li>
+
+<li class="ref-item">Universal Approximation Theorem — Wikipedia (2026) — <a href="https://en.wikipedia.org/wiki/Universal_approximation_theorem" target="_blank">[link]</a></li>
+
+<li class="ref-item">Neural Networks & UAT — Medium (2023) — <a href="https://medium.com/analytics-vidhya/neural-networks-and-the-universal-approximation-theorem-e5c387982eed" target="_blank">[link]</a></li>
+
+<li class="ref-item">K. Hornik et al., "Universal mapping approximation" (1990) — <a href="https://www.sciencedirect.com/science/article/pii/0893608090900056" target="_blank">[link]</a></li>
+
+<li class="ref-item">Deep Learning — Goodfellow et al. (2016) — <a href="https://www.deeplearningbook.org/" target="_blank">[link]</a></li>
+
+<li class="ref-item">D. Rumelhart et al., "Backpropagation" (1986) — <a href="https://www.cs.toronto.edu/~hinton/absps/naturebp.pdf" target="_blank">[link]</a></li>
+
+<li class="ref-item">L. Bottou, "Stochastic Gradient Descent" (2010) — <a href="https://leon.bottou.org/publications/pdf/compstat-2010.pdf" target="_blank">[link]</a></li>
+
+<li class="ref-item">Artificial Neural Network — Wikipedia (2026) — <a href="https://en.wikipedia.org/wiki/Artificial_neural_network" target="_blank">[link]</a></li>
+
+</ol>
+  </section>
+ 
+</main>
+ 
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="footer-brand">Neural Networks & Beyond</div>
+  
+</footer>
+ 
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<script>
+  // Progress bar
+  window.addEventListener('scroll', () => {
+    const el = document.getElementById('progress-bar');
+    const total = document.body.scrollHeight - window.innerHeight;
+    const pct = total > 0 ? (window.scrollY / total) * 100 : 0;
+    el.style.width = pct + '%';
+  });
+ 
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+    });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => obs.observe(r));
+ 
+  // Quiz logic
+  document.querySelectorAll('.quiz-options').forEach(group => {
+    const correct = group.dataset.correct;
+    group.querySelectorAll('.quiz-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        if (group.dataset.answered) return;
+        group.dataset.answered = '1';
+        const chosen = opt.dataset.val;
+        group.querySelectorAll('.quiz-option').forEach(o => {
+          if (o.dataset.val === correct) o.classList.add('correct');
+          else if (o.dataset.val === chosen && chosen !== correct) o.classList.add('wrong');
+          else o.style.opacity = '0.45';
+        });
+      });
+    });
+  });
+</script>
+</body>
+</html>
+ 
